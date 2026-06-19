@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mi Registro">
+<meta name="theme-color" content="#007AFF">
+<title>Mi Registro</title>
+<style>
+  :root {
+    --blue: #007AFF;
+    --green: #34C759;
+    --red: #FF3B30;
+    --orange: #FF9500;
+    --purple: #AF52DE;
+    --gray: #8E8E93;
+    --gray2: #636366;
+    --gray3: #48484A;
+    --gray4: #3A3A3C;
+    --gray5: #2C2C2E;
+    --gray6: #1C1C1E;
+    --bg: #000000;
+    --bg2: #1C1C1E;
+    --bg3: #2C2C2E;
+    --label: #FFFFFF;
+    --label2: rgba(235,235,245,0.6);
+    --label3: rgba(235,235,245,0.3);
+    --separator: rgba(84,84,88,0.65);
+    --fill: rgba(120,120,128,0.2);
+    --fill2: rgba(120,120,128,0.16);
+    --radius: 12px;
+    --radius2: 16px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+    background: var(--bg);
+    color: var(--label);
+    min-height: 100dvh;
+    overscroll-behavior: none;
+  }
+  /* LAYOUT */
+  #app { display: flex; flex-direction: column; min-height: 100dvh; }
+  #header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(28,28,30,0.85);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    padding-top: calc(var(--safe-top) + 12px);
+    padding-bottom: 12px;
+    padding-left: 16px; padding-right: 16px;
+    border-bottom: 0.5px solid var(--separator);
+  }
+  #header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  #app-title { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+  #btn-add {
+    width: 36px; height: 36px; border-radius: 18px;
+    background: var(--blue); border: none; color: #fff;
+    font-size: 22px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: opacity .15s;
+  }
+  #btn-add:active { opacity: .7; }
+  /* SEARCH */
+  #search-wrap { position: relative; }
+  #search {
+    width: 100%; padding: 8px 12px 8px 36px;
+    background: var(--fill2); border: none; border-radius: 10px;
+    color: var(--label); font-size: 15px; outline: none;
+  }
+  #search::placeholder { color: var(--gray); }
+  #search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--gray); font-size: 16px; }
+  /* TABS */
+  #tabs { display: flex; padding: 0 16px; margin-bottom: 2px; gap: 4px; }
+  .tab {
+    flex: 1; padding: 7px 4px; border: none; background: transparent;
+    color: var(--gray); font-size: 13px; font-weight: 500; border-radius: 8px;
+    cursor: pointer; transition: all .2s; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .tab.active { color: var(--blue); background: rgba(0,122,255,0.12); }
+  .tab-icon { font-size: 18px; }
+  /* CONTENT */
+  #content { flex: 1; overflow-y: auto; padding: 12px 16px; padding-bottom: calc(var(--safe-bottom) + 80px); }
+  /* CARDS */
+  .section-date { font-size: 13px; font-weight: 600; color: var(--label2); margin: 16px 0 6px; padding-left: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .card {
+    background: var(--bg2); border-radius: var(--radius2); margin-bottom: 10px;
+    overflow: hidden; border: 0.5px solid var(--separator);
+  }
+  .card-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 13px 14px; cursor: pointer; transition: background .1s;
+  }
+  .card-item:active { background: var(--fill); }
+  .card-item + .card-item { border-top: 0.5px solid var(--separator); }
+  .item-icon {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .icon-call-out { background: rgba(52,199,89,.18); }
+  .icon-call-in  { background: rgba(0,122,255,.18); }
+  .icon-call-miss{ background: rgba(255,59,48,.18); }
+  .icon-sms      { background: rgba(52,199,89,.18); }
+  .icon-contact  { background: rgba(175,82,222,.18); }
+  .icon-note     { background: rgba(255,149,0,.18); }
+  .item-body { flex: 1; min-width: 0; }
+  .item-name { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-sub  { font-size: 13px; color: var(--label2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-meta { text-align: right; flex-shrink: 0; }
+  .item-time { font-size: 13px; color: var(--label2); }
+  .item-badge {
+    display: inline-block; margin-top: 3px; padding: 2px 8px;
+    border-radius: 20px; font-size: 11px; font-weight: 600;
+  }
+  .badge-out  { background: rgba(52,199,89,.2);  color: var(--green); }
+  .badge-in   { background: rgba(0,122,255,.2);  color: var(--blue); }
+  .badge-miss { background: rgba(255,59,48,.2);  color: var(--red); }
+  .badge-sms  { background: rgba(52,199,89,.2);  color: var(--green); }
+  .badge-contact { background: rgba(175,82,222,.2); color: var(--purple); }
+  .badge-note { background: rgba(255,149,0,.2); color: var(--orange); }
+  /* EMPTY STATE */
+  #empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 80px 20px; color: var(--label2); text-align: center; gap: 10px;
+  }
+  #empty-icon { font-size: 56px; margin-bottom: 4px; }
+  #empty h3 { font-size: 20px; font-weight: 600; color: var(--label); }
+  #empty p { font-size: 15px; line-height: 1.5; }
+  /* MODAL */
+  #modal-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,.7); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: flex; align-items: flex-end;
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  #modal-overlay.show { opacity: 1; pointer-events: all; }
+  #modal {
+    width: 100%; background: var(--bg2); border-radius: 20px 20px 0 0;
+    padding: 0 0 calc(var(--safe-bottom) + 16px);
+    transform: translateY(100%); transition: transform .3s cubic-bezier(.32,1,.23,1);
+    max-height: 92dvh; display: flex; flex-direction: column;
+  }
+  #modal-overlay.show #modal { transform: translateY(0); }
+  #modal-handle { width: 36px; height: 4px; background: var(--gray3); border-radius: 2px; margin: 10px auto 4px; flex-shrink: 0; }
+  #modal-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px 12px; flex-shrink: 0; border-bottom: 0.5px solid var(--separator); }
+  #modal-title { font-size: 17px; font-weight: 600; }
+  #btn-save {
+    background: var(--blue); color: #fff; border: none; padding: 8px 16px;
+    border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  #btn-save:active { opacity: .8; }
+  #btn-cancel { background: none; border: none; color: var(--blue); font-size: 15px; cursor: pointer; }
+  #modal-body { overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  /* FORM */
+  .field-group { background: var(--bg3); border-radius: var(--radius); overflow: hidden; }
+  .field { display: flex; align-items: center; padding: 12px 14px; gap: 10px; }
+  .field + .field { border-top: 0.5px solid var(--separator); }
+  .field-label { font-size: 15px; color: var(--label2); white-space: nowrap; min-width: 80px; }
+  .field input, .field select, .field textarea {
+    flex: 1; background: transparent; border: none; color: var(--label);
+    font-size: 15px; outline: none; font-family: inherit;
+  }
+  .field textarea { resize: none; line-height: 1.4; padding: 2px 0; }
+  .field select option { background: var(--bg3); }
+  select { -webkit-appearance: none; appearance: none; }
+  /* TYPE SELECTOR */
+  .type-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .type-btn {
+    padding: 10px 4px; border-radius: 10px; border: 1.5px solid var(--separator);
+    background: var(--bg3); color: var(--label2); font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all .15s; text-align: center; display: flex;
+    flex-direction: column; align-items: center; gap: 4px;
+  }
+  .type-btn.selected { border-color: var(--blue); background: rgba(0,122,255,.15); color: var(--blue); }
+  .type-btn .t-icon { font-size: 22px; }
+  /* DETAIL MODAL */
+  #detail-overlay {
+    position: fixed; inset: 0; z-index: 300;
+    background: rgba(0,0,0,.7); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: flex; align-items: flex-end;
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  #detail-overlay.show { opacity: 1; pointer-events: all; }
+  #detail-modal {
+    width: 100%; background: var(--bg2); border-radius: 20px 20px 0 0;
+    padding: 0 0 calc(var(--safe-bottom) + 16px);
+    transform: translateY(100%); transition: transform .3s cubic-bezier(.32,1,.23,1);
+    max-height: 85dvh; display: flex; flex-direction: column;
+  }
+  #detail-overlay.show #detail-modal { transform: translateY(0); }
+  #detail-handle { width: 36px; height: 4px; background: var(--gray3); border-radius: 2px; margin: 10px auto 4px; }
+  #detail-body { overflow-y: auto; padding: 16px; }
+  .detail-header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+  .detail-icon { width: 56px; height: 56px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0; }
+  .detail-title { font-size: 22px; font-weight: 700; }
+  .detail-sub { font-size: 15px; color: var(--label2); margin-top: 2px; }
+  .detail-group { background: var(--bg3); border-radius: var(--radius); overflow: hidden; margin-bottom: 12px; }
+  .detail-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 12px 14px; gap: 12px; }
+  .detail-row + .detail-row { border-top: 0.5px solid var(--separator); }
+  .detail-key { font-size: 14px; color: var(--label2); flex-shrink: 0; }
+  .detail-val { font-size: 15px; font-weight: 500; text-align: right; word-break: break-word; }
+  .detail-notes { font-size: 15px; color: var(--label); line-height: 1.5; padding: 12px 14px; }
+  .btn-delete {
+    width: 100%; padding: 14px; border-radius: var(--radius); border: none;
+    background: rgba(255,59,48,.15); color: var(--red); font-size: 16px;
+    font-weight: 600; cursor: pointer; margin-top: 4px;
+  }
+  .btn-delete:active { opacity: .7; }
+  /* STATS */
+  #stats-bar {
+    display: flex; gap: 8px; margin-bottom: 14px;
+  }
+  .stat-chip {
+    flex: 1; background: var(--bg2); border-radius: var(--radius);
+    padding: 10px 8px; text-align: center; border: 0.5px solid var(--separator);
+  }
+  .stat-num { font-size: 22px; font-weight: 700; }
+  .stat-lbl { font-size: 11px; color: var(--label2); margin-top: 1px; }
+  /* EXPORT */
+  #btn-export {
+    width: 100%; padding: 13px; border-radius: var(--radius); border: none;
+    background: rgba(52,199,89,.15); color: var(--green); font-size: 15px;
+    font-weight: 600; cursor: pointer; margin-bottom: 10px;
+  }
+  #btn-export:active { opacity: .7; }
+  /* TOAST */
+  #toast {
+    position: fixed; bottom: calc(var(--safe-bottom) + 90px); left: 50%; transform: translateX(-50%) translateY(20px);
+    background: rgba(50,50,52,.96); color: #fff; padding: 10px 18px; border-radius: 20px;
+    font-size: 14px; font-weight: 500; z-index: 999; opacity: 0; transition: all .3s;
+    white-space: nowrap; pointer-events: none;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* PAPELERA */
+  .trash-badge {
+    display: inline-block; background: var(--red); color: #fff;
+    font-size: 10px; font-weight: 700; border-radius: 8px;
+    padding: 1px 5px; margin-left: 4px; vertical-align: middle;
+  }
+  .trash-item { opacity: .75; }
+  .trash-deleted-on {
+    font-size: 11px; color: var(--red); margin-top: 2px;
+  }
+  .btn-restore {
+    background: rgba(52,199,89,.15); color: var(--green); border: none;
+    padding: 6px 12px; border-radius: 8px; font-size: 13px;
+    font-weight: 600; cursor: pointer; margin-top: 10px; width: 100%;
+  }
+  .btn-restore:active { opacity: .7; }
+  .btn-delete-perm {
+    background: rgba(255,59,48,.1); color: var(--red); border: none;
+    padding: 6px 12px; border-radius: 8px; font-size: 13px;
+    font-weight: 600; cursor: pointer; margin-top: 6px; width: 100%;
+  }
+  .btn-delete-perm:active { opacity: .7; }
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <div id="header-top">
+      <span id="app-title">📋 Mi Registro</span>
+      <button id="btn-add">＋</button>
+    </div>
+    <div id="search-wrap">
+      <span id="search-icon">🔍</span>
+      <input type="search" id="search" placeholder="Buscar número, nombre, nota…">
+    </div>
+    <div id="tabs">
+      <button class="tab active" data-tab="all">
+        <span class="tab-icon">📋</span>Todo
+      </button>
+      <button class="tab" data-tab="call">
+        <span class="tab-icon">📞</span>Llamadas
+      </button>
+      <button class="tab" data-tab="sms">
+        <span class="tab-icon">💬</span>Mensajes
+      </button>
+      <button class="tab" data-tab="contact">
+        <span class="tab-icon">👤</span>Contactos
+      </button>
+      <button class="tab" data-tab="trash">
+        <span class="tab-icon">🗑️</span>Papelera
+      </button>
+    </div>
+  </div>
+
+  <div id="content">
+    <div id="stats-bar"></div>
+    <button id="btn-export">⬇️ Exportar todo como CSV</button>
+    <div id="list"></div>
+    <div id="empty" style="display:none">
+      <div id="empty-icon">📭</div>
+      <h3>Sin registros</h3>
+      <p>Toca <strong>＋</strong> para añadir<br>una llamada, mensaje o contacto.</p>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NUEVO REGISTRO -->
+<div id="modal-overlay">
+  <div id="modal">
+    <div id="modal-handle"></div>
+    <div id="modal-header">
+      <button id="btn-cancel">Cancelar</button>
+      <span id="modal-title">Nuevo registro</span>
+      <button id="btn-save">Guardar</button>
+    </div>
+    <div id="modal-body">
+      <div>
+        <div style="font-size:13px;color:var(--label2);margin-bottom:8px;padding-left:4px;">TIPO DE REGISTRO</div>
+        <div class="type-grid">
+          <button class="type-btn selected" data-type="call-out"><span class="t-icon">📤</span>Llamada saliente</button>
+          <button class="type-btn" data-type="call-in"><span class="t-icon">📥</span>Llamada entrante</button>
+          <button class="type-btn" data-type="call-miss"><span class="t-icon">📵</span>Perdida</button>
+          <button class="type-btn" data-type="sms"><span class="t-icon">💬</span>Mensaje SMS</button>
+          <button class="type-btn" data-type="contact"><span class="t-icon">👤</span>Contacto</button>
+          <button class="type-btn" data-type="note"><span class="t-icon">📝</span>Nota libre</button>
+        </div>
+      </div>
+      <div class="field-group">
+        <div class="field">
+          <span class="field-label">Número</span>
+          <input type="tel" id="f-number" placeholder="Ej: 3001234567" inputmode="tel">
+        </div>
+        <div class="field">
+          <span class="field-label">Nombre</span>
+          <input type="text" id="f-name" placeholder="Nombre o apodo (opcional)">
+        </div>
+      </div>
+      <div class="field-group">
+        <div class="field">
+          <span class="field-label">Fecha</span>
+          <input type="date" id="f-date">
+        </div>
+        <div class="field">
+          <span class="field-label">Hora</span>
+          <input type="time" id="f-time">
+        </div>
+        <div class="field" id="f-duration-row">
+          <span class="field-label">Duración</span>
+          <input type="text" id="f-duration" placeholder="Ej: 5 min, 1:23, corta">
+        </div>
+      </div>
+      <div class="field-group">
+        <div class="field">
+          <span class="field-label">Notas</span>
+          <textarea id="f-notes" rows="3" placeholder="De qué se trató, qué acordaron, qué dijeron…"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETALLE -->
+<div id="detail-overlay">
+  <div id="detail-modal">
+    <div id="detail-handle"></div>
+    <div id="detail-body"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+const STORAGE_KEY   = 'mi_registro_v2';
+const TRASH_KEY     = 'mi_registro_trash_v2';
+
+function loadData()  { try { return JSON.parse(localStorage.getItem(STORAGE_KEY))  || []; } catch { return []; } }
+function loadTrash() { try { return JSON.parse(localStorage.getItem(TRASH_KEY))    || []; } catch { return []; } }
+function saveData(arr)  { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
+function saveTrash(arr) { localStorage.setItem(TRASH_KEY,   JSON.stringify(arr)); }
+
+let records = loadData();
+let trash   = loadTrash();
+let activeTab = 'all';
+let query = '';
+let editingId = null;
+let selectedType = 'call-out';
+
+// ─── TYPE CONFIG ─────────────────────────────────────────────────────────────
+const TYPE = {
+  'call-out':  { label: 'Saliente',  icon: '📤', iconCls: 'icon-call-out',  badgeCls: 'badge-out',     shortLabel: 'Llamada saliente' },
+  'call-in':   { label: 'Entrante',  icon: '📥', iconCls: 'icon-call-in',   badgeCls: 'badge-in',      shortLabel: 'Llamada entrante' },
+  'call-miss': { label: 'Perdida',   icon: '📵', iconCls: 'icon-call-miss', badgeCls: 'badge-miss',    shortLabel: 'Llamada perdida'  },
+  'sms':       { label: 'SMS',       icon: '💬', iconCls: 'icon-sms',       badgeCls: 'badge-sms',     shortLabel: 'Mensaje SMS'      },
+  'contact':   { label: 'Contacto',  icon: '👤', iconCls: 'icon-contact',   badgeCls: 'badge-contact', shortLabel: 'Contacto'         },
+  'note':      { label: 'Nota',      icon: '📝', iconCls: 'icon-note',      badgeCls: 'badge-note',    shortLabel: 'Nota libre'       },
+};
+
+function tabOf(type) {
+  if (type.startsWith('call')) return 'call';
+  if (type === 'sms') return 'sms';
+  if (type === 'contact') return 'contact';
+  return 'note';
+}
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+function filtered() {
+  if (activeTab === 'trash') {
+    let arr = trash.slice().sort((a,b) => b.deletedAt - a.deletedAt);
+    if (query) {
+      const q = query.toLowerCase();
+      arr = arr.filter(r =>
+        (r.number||'').includes(q) ||
+        (r.name||'').toLowerCase().includes(q) ||
+        (r.notes||'').toLowerCase().includes(q)
+      );
+    }
+    return arr;
+  }
+  let arr = records.slice().sort((a,b) => b.ts - a.ts);
+  if (activeTab !== 'all') arr = arr.filter(r => tabOf(r.type) === activeTab);
+  if (query) {
+    const q = query.toLowerCase();
+    arr = arr.filter(r =>
+      (r.number||'').includes(q) ||
+      (r.name||'').toLowerCase().includes(q) ||
+      (r.notes||'').toLowerCase().includes(q)
+    );
+  }
+  return arr;
+}
+
+function groupByDate(arr) {
+  const groups = {};
+  arr.forEach(r => {
+    const d = r.date || new Date(r.ts).toISOString().split('T')[0];
+    if (!groups[d]) groups[d] = [];
+    groups[d].push(r);
+  });
+  return groups;
+}
+
+function formatDate(dateStr) {
+  const [y,m,d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m-1, d);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const yesterday = new Date(today); yesterday.setDate(today.getDate()-1);
+  if (dt.getTime() === today.getTime()) return 'Hoy';
+  if (dt.getTime() === yesterday.getTime()) return 'Ayer';
+  return dt.toLocaleDateString('es-CO', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+}
+
+function render() {
+  const arr = filtered();
+  const list = document.getElementById('list');
+  const empty = document.getElementById('empty');
+
+  // stats
+  const allR = records;
+  const calls = allR.filter(r=>r.type.startsWith('call')).length;
+  const sms   = allR.filter(r=>r.type==='sms').length;
+  const contacts = allR.filter(r=>r.type==='contact').length;
+  document.getElementById('stats-bar').innerHTML = `
+    <div class="stat-chip"><div class="stat-num">${calls}</div><div class="stat-lbl">Llamadas</div></div>
+    <div class="stat-chip"><div class="stat-num">${sms}</div><div class="stat-lbl">Mensajes</div></div>
+    <div class="stat-chip"><div class="stat-num">${contacts}</div><div class="stat-lbl">Contactos</div></div>
+    <div class="stat-chip" style="border-color:rgba(255,59,48,.4)"><div class="stat-num" style="color:var(--red)">${trash.length}</div><div class="stat-lbl">Papelera</div></div>
+  `;
+  // update trash tab badge
+  const trashTab = document.querySelector('.tab[data-tab="trash"] .tab-icon');
+  if (trashTab) trashTab.textContent = trash.length ? `🗑️` : '🗑️';
+  const trashTabEl = document.querySelector('.tab[data-tab="trash"]');
+  if (trashTabEl) {
+    const existing = trashTabEl.querySelector('.trash-badge');
+    if (existing) existing.remove();
+    if (trash.length) {
+      const badge = document.createElement('span');
+      badge.className = 'trash-badge';
+      badge.textContent = trash.length;
+      trashTabEl.appendChild(badge);
+    }
+  }
+
+  if (!arr.length) {
+    list.innerHTML = '';
+    empty.style.display = '';
+    if (activeTab === 'trash') {
+      document.getElementById('empty-icon').textContent = '🗑️';
+      document.querySelector('#empty h3').textContent = 'Papelera vacía';
+      document.querySelector('#empty p').textContent = 'Los registros que elimines aparecerán aquí.';
+    } else {
+      document.getElementById('empty-icon').textContent = '📭';
+      document.querySelector('#empty h3').textContent = 'Sin registros';
+      document.querySelector('#empty p').innerHTML = 'Toca <strong>＋</strong> para añadir<br>una llamada, mensaje o contacto.';
+    }
+    return;
+  }
+  empty.style.display = 'none';
+
+  if (activeTab === 'trash') {
+    // agrupar por fecha de eliminación
+    const groups = {};
+    arr.forEach(r => {
+      const d = new Date(r.deletedAt).toISOString().split('T')[0];
+      if (!groups[d]) groups[d] = [];
+      groups[d].push(r);
+    });
+    const dates = Object.keys(groups).sort((a,b)=>b.localeCompare(a));
+    list.innerHTML = dates.map(date => {
+      const items = groups[date];
+      return `
+        <div class="section-date">Eliminado el ${formatDate(date)}</div>
+        <div class="card">
+          ${items.map(r => {
+            const t = TYPE[r.type];
+            const displayName = r.name || r.number || '(sin número)';
+            const deletedTime = new Date(r.deletedAt).toLocaleTimeString('es-CO', {hour:'2-digit',minute:'2-digit'});
+            const sub = [r.number && r.name ? r.number : null, r.duration ? `⏱ ${r.duration}` : null].filter(Boolean).join(' · ');
+            return `
+            <div class="card-item trash-item" data-trash-id="${r.id}">
+              <div class="item-icon ${t.iconCls}" style="opacity:.6">${t.icon}</div>
+              <div class="item-body">
+                <div class="item-name">${escHtml(displayName)}</div>
+                ${sub ? `<div class="item-sub">${escHtml(sub)}</div>` : ''}
+                <div class="trash-deleted-on">🗑 Eliminado a las ${deletedTime}</div>
+              </div>
+              <div class="item-meta">
+                <div class="item-time">${r.time || ''}</div>
+                <span class="item-badge ${t.badgeCls}">${t.label}</span>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>`;
+    }).join('');
+
+    list.querySelectorAll('.card-item[data-trash-id]').forEach(el => {
+      el.addEventListener('click', () => openTrashDetail(el.dataset.trashId));
+    });
+    return;
+  }
+
+  const groups = groupByDate(arr);
+  const dates = Object.keys(groups).sort((a,b)=>b.localeCompare(a));
+
+  list.innerHTML = dates.map(date => {
+    const items = groups[date];
+    return `
+      <div class="section-date">${formatDate(date)}</div>
+      <div class="card">
+        ${items.map(r => {
+          const t = TYPE[r.type];
+          const displayName = r.name || r.number || '(sin número)';
+          const sub = [r.number && r.name ? r.number : null, r.duration ? `⏱ ${r.duration}` : null, r.notes ? r.notes.substring(0,50) : null].filter(Boolean).join(' · ');
+          return `
+          <div class="card-item" data-id="${r.id}">
+            <div class="item-icon ${t.iconCls}">${t.icon}</div>
+            <div class="item-body">
+              <div class="item-name">${escHtml(displayName)}</div>
+              ${sub ? `<div class="item-sub">${escHtml(sub)}</div>` : ''}
+            </div>
+            <div class="item-meta">
+              <div class="item-time">${r.time || ''}</div>
+              <span class="item-badge ${t.badgeCls}">${t.label}</span>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>`;
+  }).join('');
+
+  // click handlers
+  list.querySelectorAll('.card-item').forEach(el => {
+    el.addEventListener('click', () => openDetail(el.dataset.id));
+  });
+}
+
+function escHtml(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── ELIMINAR EN SILENCIO → PAPELERA ─────────────────────────────────────────
+function deleteRecord(id) {
+  const r = records.find(x=>x.id===id);
+  if (!r) return;
+  r.deletedAt = Date.now();
+  trash.unshift(r);
+  records = records.filter(x=>x.id!==id);
+  saveData(records);
+  saveTrash(trash);
+}
+
+// ─── DETALLE DE PAPELERA ──────────────────────────────────────────────────────
+function openTrashDetail(id) {
+  const r = trash.find(x=>x.id===id);
+  if (!r) return;
+  const t = TYPE[r.type];
+  const body = document.getElementById('detail-body');
+  const deletedOn = new Date(r.deletedAt).toLocaleString('es-CO');
+
+  body.innerHTML = `
+    <div class="detail-header">
+      <div class="detail-icon ${t.iconCls}" style="font-size:28px;opacity:.6">${t.icon}</div>
+      <div>
+        <div class="detail-title">${escHtml(r.name || r.number || '(sin número)')}</div>
+        <div class="detail-sub" style="color:var(--red)">🗑 Eliminado el ${deletedOn}</div>
+      </div>
+    </div>
+    <div class="detail-group">
+      ${r.number ? `<div class="detail-row"><span class="detail-key">📱 Número</span><span class="detail-val">${escHtml(r.number)}</span></div>` : ''}
+      ${r.name ? `<div class="detail-row"><span class="detail-key">👤 Nombre</span><span class="detail-val">${escHtml(r.name)}</span></div>` : ''}
+      <div class="detail-row"><span class="detail-key">📅 Fecha original</span><span class="detail-val">${escHtml(r.date || '—')}</span></div>
+      <div class="detail-row"><span class="detail-key">🕐 Hora</span><span class="detail-val">${escHtml(r.time || '—')}</span></div>
+      ${r.duration ? `<div class="detail-row"><span class="detail-key">⏱ Duración</span><span class="detail-val">${escHtml(r.duration)}</span></div>` : ''}
+      <div class="detail-row"><span class="detail-key">🏷 Tipo</span><span class="detail-val">${t.shortLabel}</span></div>
+    </div>
+    ${r.notes ? `
+    <div class="detail-group">
+      <div style="font-size:12px;color:var(--label2);padding:10px 14px 4px;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Notas</div>
+      <div class="detail-notes">${escHtml(r.notes)}</div>
+    </div>` : ''}
+    <button class="btn-restore" data-id="${id}">↩️ Restaurar este registro</button>
+    <button class="btn-delete-perm" data-id="${id}">🗑 Eliminar definitivamente</button>
+  `;
+
+  body.querySelector('.btn-restore').addEventListener('click', () => {
+    delete r.deletedAt;
+    records.unshift(r);
+    trash = trash.filter(x=>x.id!==id);
+    saveData(records);
+    saveTrash(trash);
+    closeDetail();
+    render();
+    toast('✅ Registro restaurado');
+  });
+
+  body.querySelector('.btn-delete-perm').addEventListener('click', () => {
+    trash = trash.filter(x=>x.id!==id);
+    saveTrash(trash);
+    closeDetail();
+    render();
+    toast('Eliminado definitivamente');
+  });
+
+  document.getElementById('detail-overlay').classList.add('show');
+}
+
+// ─── DETAIL ──────────────────────────────────────────────────────────────────
+function openDetail(id) {
+  const r = records.find(x=>x.id===id);
+  if (!r) return;
+  const t = TYPE[r.type];
+  const body = document.getElementById('detail-body');
+
+  body.innerHTML = `
+    <div class="detail-header">
+      <div class="detail-icon ${t.iconCls}" style="font-size:28px">${t.icon}</div>
+      <div>
+        <div class="detail-title">${escHtml(r.name || r.number || '(sin número)')}</div>
+        <div class="detail-sub">${t.shortLabel}</div>
+      </div>
+    </div>
+    <div class="detail-group">
+      ${r.number ? `<div class="detail-row"><span class="detail-key">📱 Número</span><span class="detail-val">${escHtml(r.number)}</span></div>` : ''}
+      ${r.name ? `<div class="detail-row"><span class="detail-key">👤 Nombre</span><span class="detail-val">${escHtml(r.name)}</span></div>` : ''}
+      <div class="detail-row"><span class="detail-key">📅 Fecha</span><span class="detail-val">${escHtml(r.date || '—')}</span></div>
+      <div class="detail-row"><span class="detail-key">🕐 Hora</span><span class="detail-val">${escHtml(r.time || '—')}</span></div>
+      ${r.duration ? `<div class="detail-row"><span class="detail-key">⏱ Duración</span><span class="detail-val">${escHtml(r.duration)}</span></div>` : ''}
+    </div>
+    ${r.notes ? `
+    <div class="detail-group">
+      <div style="font-size:12px;color:var(--label2);padding:10px 14px 4px;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Notas</div>
+      <div class="detail-notes">${escHtml(r.notes)}</div>
+    </div>` : ''}
+    <div style="font-size:12px;color:var(--label3);text-align:center;margin-bottom:12px;">
+      Guardado el ${new Date(r.ts).toLocaleString('es-CO')}
+    </div>
+    <button class="btn-delete" data-id="${r.id}">🗑 Eliminar este registro</button>
+  `;
+
+  body.querySelector('.btn-delete').addEventListener('click', () => {
+    deleteRecord(r.id);
+    closeDetail();
+    render();
+    toast('Movido a la papelera');
+  });
+
+  document.getElementById('detail-overlay').classList.add('show');
+}
+function closeDetail() { document.getElementById('detail-overlay').classList.remove('show'); }
+document.getElementById('detail-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('detail-overlay')) closeDetail();
+});
+
+// ─── FORM ────────────────────────────────────────────────────────────────────
+function nowDate() { return new Date().toISOString().split('T')[0]; }
+function nowTime() { return new Date().toTimeString().slice(0,5); }
+
+function openModal() {
+  editingId = null;
+  selectedType = 'call-out';
+  document.getElementById('f-number').value = '';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-date').value = nowDate();
+  document.getElementById('f-time').value = nowTime();
+  document.getElementById('f-duration').value = '';
+  document.getElementById('f-notes').value = '';
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.toggle('selected', b.dataset.type==='call-out'));
+  updateDurationRow();
+  document.getElementById('modal-overlay').classList.add('show');
+  setTimeout(() => document.getElementById('f-number').focus(), 350);
+}
+function closeModal() { document.getElementById('modal-overlay').classList.remove('show'); }
+
+function updateDurationRow() {
+  const show = ['call-out','call-in','call-miss'].includes(selectedType);
+  document.getElementById('f-duration-row').style.display = show ? '' : 'none';
+}
+
+document.querySelectorAll('.type-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    selectedType = b.dataset.type;
+    document.querySelectorAll('.type-btn').forEach(x => x.classList.remove('selected'));
+    b.classList.add('selected');
+    updateDurationRow();
+  });
+});
+
+document.getElementById('btn-add').addEventListener('click', openModal);
+document.getElementById('btn-cancel').addEventListener('click', closeModal);
+document.getElementById('modal-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+});
+
+document.getElementById('btn-save').addEventListener('click', () => {
+  const number = document.getElementById('f-number').value.trim();
+  const name   = document.getElementById('f-name').value.trim();
+  const date   = document.getElementById('f-date').value;
+  const time   = document.getElementById('f-time').value;
+  const duration = document.getElementById('f-duration').value.trim();
+  const notes  = document.getElementById('f-notes').value.trim();
+
+  if (!number && !name && !notes) {
+    toast('⚠️ Completa al menos un campo');
+    return;
+  }
+
+  const record = {
+    id: editingId || Date.now().toString(36) + Math.random().toString(36).slice(2),
+    type: selectedType,
+    number, name, date, time, duration, notes,
+    ts: editingId ? (records.find(r=>r.id===editingId)?.ts || Date.now()) : Date.now(),
+  };
+
+  if (editingId) {
+    const i = records.findIndex(r=>r.id===editingId);
+    records[i] = record;
+  } else {
+    records.unshift(record);
+  }
+  saveData(records);
+  closeModal();
+  render();
+  toast('✅ Registro guardado');
+});
+
+// ─── TABS ────────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    activeTab = t.dataset.tab;
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    render();
+  });
+});
+
+// ─── SEARCH ──────────────────────────────────────────────────────────────────
+document.getElementById('search').addEventListener('input', e => {
+  query = e.target.value;
+  render();
+});
+
+// ─── EXPORT CSV ──────────────────────────────────────────────────────────────
+document.getElementById('btn-export').addEventListener('click', () => {
+  if (!records.length) { toast('No hay registros para exportar'); return; }
+  const headers = ['Tipo','Nombre','Número','Fecha','Hora','Duración','Notas','Guardado'];
+  const rows = records.map(r => [
+    TYPE[r.type]?.shortLabel || r.type,
+    r.name, r.number, r.date, r.time, r.duration, r.notes,
+    new Date(r.ts).toLocaleString('es-CO')
+  ].map(v => `"${(v||'').replace(/"/g,'""')}"`));
+
+  const csv = [headers.join(','), ...rows.map(r=>r.join(','))].join('\n');
+  const blob = new Blob(['﻿'+csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `mi_registro_${nowDate()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('📊 CSV exportado');
+});
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ─── SEED DATA (first launch) ─────────────────────────────────────────────────
+if (!records.length) {
+  const sample = [
+    { id:'s1', type:'call-in',  number:'3001234567', name:'Mamá', date: nowDate(), time:'09:15', duration:'8 min', notes:'Confirmar que llego el sábado', ts: Date.now()-3600000 },
+    { id:'s2', type:'call-miss',number:'3109876543', name:'',     date: nowDate(), time:'08:02', duration:'', notes:'Número desconocido, no contesté', ts: Date.now()-7200000 },
+    { id:'s3', type:'sms',      number:'3151234567', name:'Banco', date: nowDate(), time:'07:30', duration:'', notes:'Código OTP de verificación recibido', ts: Date.now()-10800000 },
+  ];
+  records = sample;
+  saveData(records);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
